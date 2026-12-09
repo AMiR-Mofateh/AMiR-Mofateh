@@ -61,13 +61,5 @@
   </picture>
 </p>
 
----
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/AMiR-Mofateh/AMiR-Mofateh/output/snake-dark.svg">
-    <img alt="A snake eating my contribution graph" src="https://raw.githubusercontent.com/AMiR-Mofateh/AMiR-Mofateh/output/snake.svg" width="100%">
-  </picture>
-</p>
 
 <p align="center"><sub>Pac-Man, the snake and every graph on this page are regenerated daily by <a href="https://github.com/AMiR-Mofateh/AMiR-Mofateh/blob/main/.github/workflows/profile.yml">GitHub Actions</a>.</sub></p>
