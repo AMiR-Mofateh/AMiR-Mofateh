@@ -21,7 +21,7 @@
 
 </div>
 
-## 🕸️ Skill graph
+## Skill graph
 
 <p align="center">
   <picture>
@@ -32,7 +32,7 @@
 
 <p align="center"><sub>Vertices are skills, edges link them to the fields I use them in, and node size follows each language's live share of my code.<br>Redrawn every day by GitHub Actions from <a href="https://github.com/AMiR-Mofateh/AMiR-Mofateh/blob/main/profile/skills.toml"><code>profile/skills.toml</code></a>.</sub></p>
 
-## 📌 Pinned projects
+## Pinned projects
 
 <!-- PINNED:START -->
 <p align="center">
@@ -45,7 +45,7 @@
 </p>
 <!-- PINNED:END -->
 
-## 👾 Activity
+## Activity
 
 <p align="center">
   <picture>
