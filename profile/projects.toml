@@ -1,0 +1,40 @@
+# Pinned-project cards
+# ---------------------------------------------------------------------------
+# The cards always follow what is pinned on the profile; nothing to do here
+# when the pins change. An entry below only polishes the card of that
+# repository:
+#   title        headline (defaults to the repository name)
+#   description  replaces the GitHub description on the card
+#   tags         domain ids from skills.toml, drawn as coloured chips
+#   language     label to show when GitHub detects no language
+
+["AMiR-Mofateh/my-LocalAgent-omid"]
+title = "Omid · Offline AI Agent"
+description = "A private, tool-using AI agent that runs 100% on a laptop: RAG over your PDFs, Persian PDF translation, offline voice input, web search and a Python runner."
+tags = ["ai"]
+
+["AMiR-Mofateh/Tunneling-VPN-PROXY-Core-Implementation"]
+title = "Aurora · VPN & SOCKS5 Tunnel"
+description = "From-scratch userspace VPN and SOCKS5 proxy on raw TCP sockets and Linux TUN, with a DH-2048 + HKDF handshake and BLAKE2b-authenticated records."
+tags = ["security", "systems"]
+
+["AMiR-Mofateh/IUT_COMP"]
+title = "404IUTCOMP · RISC-V CPU"
+description = "A 32-bit RISC-V Harvard-architecture processor with a 5-stage pipeline and a hand-built forwarding unit, designed from scratch in Logisim Evolution."
+tags = ["systems"]
+language = "Logisim"
+
+["AMiR-Mofateh/PlotaGame"]
+title = "Plota · Game Hub"
+description = "Ten board and card games in C++20 / Qt 6 with alpha-beta and Monte Carlo AI opponents, LAN multiplayer, accounts and Elo ratings."
+tags = ["ai", "graphs"]
+
+["mostafa06saeedi/HIS_Database"]
+title = "Hospital Information System"
+description = "Relational hospital information system on SQL Server: a 37-table schema, T-SQL triggers and stored procedures, and a live Flask web console."
+tags = ["systems"]
+
+["AMiR-Mofateh/Hash-AVL-LRU-Store"]
+title = "In-Memory Key-Value Store"
+description = "Hash table, LRU cache and AVL tree built from scratch in C++17 with zero STL containers, plus a live web demo."
+tags = ["graphs"]

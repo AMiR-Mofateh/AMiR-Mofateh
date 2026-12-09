@@ -1,0 +1,114 @@
+# Skill graph  ·  G = (V, E)
+# ---------------------------------------------------------------------------
+# Edit this file and push: GitHub Actions redraws the graph (and it is also
+# redrawn every day, so the language shares stay current).
+#
+#   [[domains]]  the hubs around the centre node
+#                anchor = [x, y] as fractions of the drawing area
+#                color  = violet | green | blue | orange | red | cyan
+#   [[skills]]   one vertex each; `links` lists the domains where I use it,
+#                and every link becomes an edge (the ring colours show it too)
+#                `language` ties the vertex to GitHub's language statistics:
+#                its size and percentage follow that language's share of the
+#                code in my repositories
+
+[center]
+label = "AMiR"
+
+[[domains]]
+id = "ai"
+label = "Artificial Intelligence"
+short = "AI"
+color = "violet"
+anchor = [0.2, 0.2]
+
+[[domains]]
+id = "security"
+label = "Cybersecurity"
+short = "SECURITY"
+color = "green"
+anchor = [0.8, 0.2]
+
+[[domains]]
+id = "graphs"
+label = "Graphs & Algorithms"
+short = "GRAPHS"
+color = "blue"
+anchor = [0.2, 0.8]
+
+[[domains]]
+id = "systems"
+label = "Systems & Software"
+short = "SYSTEMS"
+color = "orange"
+anchor = [0.8, 0.8]
+
+# --- languages -------------------------------------------------------------
+
+[[skills]]
+label = "Python"
+language = "Python"
+links = ["ai", "security"]
+
+[[skills]]
+label = "C++"
+language = "C++"
+links = ["graphs", "systems"]
+
+[[skills]]
+label = "C"
+language = "C"
+links = ["systems"]
+
+[[skills]]
+label = "SQL"
+language = ["TSQL", "PLpgSQL", "SQL"]
+links = ["systems"]
+
+# --- frameworks & tools ----------------------------------------------------
+
+[[skills]]
+label = "Qt"
+links = ["systems"]
+
+[[skills]]
+label = "Flask"
+links = ["systems", "security"]
+
+[[skills]]
+label = "Git"
+links = ["systems"]
+
+[[skills]]
+label = "Linux"
+links = ["security", "systems"]
+
+# --- concepts, each backed by a project -------------------------------------
+
+[[skills]]
+label = "LLMs & RAG"            # Omid: local agent, RAG over PDFs
+links = ["ai"]
+
+[[skills]]
+label = "Machine Learning"      # ML algorithms from scratch
+links = ["ai"]
+
+[[skills]]
+label = "Game-tree Search"      # Plota: alpha-beta, Monte Carlo
+links = ["ai", "graphs"]
+
+[[skills]]
+label = "Cryptography"          # Aurora VPN: DH, HKDF, BLAKE2b
+links = ["security"]
+
+[[skills]]
+label = "Networking"            # Aurora VPN: raw TCP, SOCKS5, TUN
+links = ["security", "systems"]
+
+[[skills]]
+label = "Data Structures"       # key-value store: hash, LRU, AVL
+links = ["graphs", "systems"]
+
+[[skills]]
+label = "Computer Architecture" # RISC-V pipelined CPU
+links = ["systems"]
