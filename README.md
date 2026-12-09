@@ -21,25 +21,6 @@
 
 </div>
 
-## `$ whoami`
-
-```text
-┌──(amir㉿iut)-[~]
-└─$ nmap -sV amir.mofateh
-
-Nmap scan report for amir.mofateh (Isfahan University of Technology)
-Host is up: Computer Engineering student, always learning.
-
-PORT      STATE  SERVICE   VERSION
-42/tcp    open   ai        local LLM agents · RAG · Whisper · ML from scratch
-443/tcp   open   security  VPN & SOCKS5 tunnels on raw sockets + Linux TUN
-1337/tcp  open   graphs    alpha-beta · Monte Carlo · AVL trees · hashing · LRU
-8080/tcp  open   systems   C++20 · Qt 6 · Python · Flask · SQL · RISC-V CPU
-
-Service Info: OS: Linux; Interests: AI, Security, Graph Theory
-Nmap done: 1 IP address (1 host up) · open to collaboration
-```
-
 ## 🕸️ Skill graph
 
 <p align="center">
