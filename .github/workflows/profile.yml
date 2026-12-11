@@ -1,8 +1,8 @@
 name: Profile
 
 # Redraws the live parts of the profile README:
-#   skill graph · contribution graph · pinned-project cards (profile/build.py)
-#   Pac-Man (abozanona/pacman-contribution-graph) · snake (Platane/snk)
+#   skill graph · contribution graph · Pac-Man · pinned-project cards (profile/build.py)
+#   snake (Platane/snk)
 # Images are published to the `output` branch, which the README links to.
 
 on:
@@ -37,17 +37,11 @@ jobs:
             git archive FETCH_HEAD | tar -x -C dist
           fi
 
-      - name: Skill graph, contribution graph and project cards
+      - name: Skill graph, contribution graph, Pac-Man and project cards
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 profile/build.py --user "${{ github.repository_owner }}" --out dist --readme README.md
-
-      - name: Pac-Man
-        continue-on-error: true
-        uses: abozanona/pacman-contribution-graph@main
-        with:
-          github_user_name: ${{ github.repository_owner }}
 
       - name: Snake
         continue-on-error: true
