@@ -13,6 +13,16 @@ title = "Omid · Offline AI Agent"
 description = "A private, tool-using AI agent that runs 100% on a laptop: RAG over your PDFs, Persian PDF translation, offline voice input, web search and a Python runner."
 tags = ["ai"]
 
+["AMiR-Mofateh/POLARIS"]
+title = "POLARIS · Research Navigator"
+description = "Ranks research papers on five criteria, orders them into a learning path and explains each one in depth in English or Persian, with a daily tech briefing."
+tags = ["ai", "graphs"]
+
+["AMiR-Mofateh/Morrow"]
+title = "Morrow · Productivity App"
+description = "A calm, offline-first Windows app in PySide6 and SQLite: tasks with natural-language quick add, focus sessions, habits, goals and insights."
+tags = ["systems"]
+
 ["AMiR-Mofateh/Tunneling-VPN-PROXY-Core-Implementation"]
 title = "Aurora · VPN & SOCKS5 Tunnel"
 description = "From-scratch userspace VPN and SOCKS5 proxy on raw TCP sockets and Linux TUN, with a DH-2048 + HKDF handshake and BLAKE2b-authenticated records."
