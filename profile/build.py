@@ -1391,13 +1391,13 @@ PAC_RADIUS = 6.6
 PAC_LOOK = {
     "dark": {
         "empty": "#161b22", "levels": ("#0e4429", "#006d32", "#26a641", "#39d353"),
-        "pac": "#ffd33d", "pac_edge": "#ffd33d", "pink": "#f778ba", "scared": "#1f6feb", "flash": "#c9d1d9",
-        "pupil": "#0d1117",
+        "pac": "#ffd33d", "pac_edge": "#ffd33d", "pink": "#f778ba", "scared": "#1f6feb", "flash": "#f0f6fc",
+        "flash_eyes": "#da3633", "pupil": "#0d1117",
     },
     "light": {
         "empty": "#ebedf0", "levels": ("#9be9a8", "#40c463", "#30a14e", "#216e39"),
-        "pac": "#f7c600", "pac_edge": "#9a6700", "pink": "#e85aad", "scared": "#218bff", "flash": "#8c959f",
-        "pupil": "#1f2328",
+        "pac": "#f7c600", "pac_edge": "#9a6700", "pink": "#e85aad", "scared": "#218bff", "flash": "#afb8c1",
+        "flash_eyes": "#cf222e", "pupil": "#1f2328",
     },
 }
 GHOST_BODY = "M-6.2 6.2V-.4A6.2 6.2 0 0 1 6.2-.4V6.2L4.13 4.1L2.07 6.2L0 4.1L-2.07 6.2L-4.13 4.1Z"
@@ -1562,6 +1562,7 @@ def render_pacman(run, theme_name, today):
             look["flash"] if sample[4] else look["scared"] if sample[3] == SCARED else body for sample in track
         ])
         calm = changes([int(sample[3] != SCARED) for sample in track])
+        eyes = changes([look["flash_eyes"] if sample[4] else "#fff" for sample in track])  # red while he flashes
         gaze = changes([
             "0 0" if sample[2] == WAIT else f"{DIRS[sample[2]][0] * 0.9} {DIRS[sample[2]][1] * 0.9}" for sample in track
         ])
@@ -1570,8 +1571,9 @@ def render_pacman(run, theme_name, today):
         out.append(
             f'<g id="{name}">{smil("animate", "opacity", timed(present), True)}{moving}'
             f'<path d="{GHOST_BODY}" fill="{body}">{smil("animate", "fill", timed(paint), True)}</path>'
-            '<ellipse cx="-2.4" cy="-1.5" rx="1.75" ry="2.15" fill="#fff"/>'
-            '<ellipse cx="2.4" cy="-1.5" rx="1.75" ry="2.15" fill="#fff"/>'
+            f'<g fill="#fff">{smil("animate", "fill", timed(eyes), True)}'
+            '<ellipse cx="-2.4" cy="-1.5" rx="1.75" ry="2.15"/>'
+            '<ellipse cx="2.4" cy="-1.5" rx="1.75" ry="2.15"/></g>'
             f'<g fill="{look["pupil"]}">{smil("animate", "opacity", timed(calm), True)}{looking}'
             '<circle cx="-2.4" cy="-1.5" r=".95"/><circle cx="2.4" cy="-1.5" r=".95"/></g></g>'
         )
