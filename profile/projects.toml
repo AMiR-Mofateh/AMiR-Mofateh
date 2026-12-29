@@ -4,7 +4,10 @@
 # when the pins change. An entry below only polishes the card of that
 # repository:
 #   title        headline (defaults to the repository name)
-#   description  replaces the GitHub description on the card
+#   description  hand-written text, shown until the project moves on: once the
+#                opening paragraph of its README or its GitHub description
+#                changes, the card shows that instead. A new text written here
+#                takes over again.
 #   tags         domain ids from skills.toml, drawn as coloured chips
 #   language     label to show when GitHub detects no language
 
@@ -36,7 +39,7 @@ language = "Logisim"
 
 ["AMiR-Mofateh/PlotaGame"]
 title = "Plota · Game Hub"
-description = "Ten board and card games in C++20 / Qt 6 with alpha-beta and Monte Carlo AI opponents, LAN multiplayer, accounts and Elo ratings."
+description = "Twelve board and card games in C++20 / Qt 6 with AI opponents on five levels, a coach that explains mistakes, online multiplayer, accounts and Elo ratings."
 tags = ["ai", "graphs"]
 
 ["mostafa06saeedi/HIS_Database"]

@@ -1,0 +1,31 @@
+name: Profile clock
+
+# Starts the Profile workflow on a schedule, unless a refresh is waiting for its timer already.
+# GitHub runs schedules late and often only a few times a day, however many are asked for, so this
+# is the safety net; the steady rhythm comes from the refresh timer (see profile.yml).
+# It is a workflow of its own because GitHub switches off a workflow with a schedule after 60 days
+# without a commit in the repository, and pushes should still redraw the page then.
+
+on:
+  schedule:
+    - cron: "6,21,36,51 * * * *"
+
+permissions:
+  actions: write
+
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Start the Profile workflow
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          waiting=$(gh run list --workflow profile.yml --status waiting --json databaseId --jq length) || waiting=0
+          if [ "$waiting" -gt 0 ]; then
+            echo "A refresh is waiting for its timer already."
+          else
+            gh workflow run profile.yml --ref main || echo "::warning::Not started; the next tick tries again."
+          fi

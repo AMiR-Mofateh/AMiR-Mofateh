@@ -4,12 +4,21 @@ name: Profile
 #   skill graph · contribution graph · pinned-project cards (profile/build.py)
 #   Pac-Man (AMiR-Mofateh/pacman-contribution-graph: abozanona's game, with a Pac-Man who plans
 #   ahead and is not caught) · snake (Platane/snk)
-# Images are published to the `output` branch, which the README links to.
+# Images are published to the `output` branch, which the README links to, and only when they changed.
+#
+# When it runs
+#   - on a push that changes how the page is drawn, and on "Run workflow"
+#   - every few minutes: a refresh books the next one, which first sits out the wait timer of the
+#     `refresh-timer` environment (Settings > Environments). See profile/next-refresh.sh.
+#   - when the Profile clock starts it (profile-clock.yml), which also restarts a broken chain
 
 on:
-  schedule:
-    - cron: "23 2 * * *" # every day, 02:23 UTC
   workflow_dispatch:
+    inputs:
+      after_timer:
+        description: "Used by the workflow itself: sit out the refresh timer first"
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -18,46 +27,70 @@ on:
 
 permissions:
   contents: write
+  actions: write # to book the next refresh
 
 concurrency:
-  group: profile
+  # a refresh that sits out its timer must not hold up the others
+  group: profile-${{ inputs.after_timer && github.run_id || 'now' }}
   cancel-in-progress: false
 
 jobs:
   build:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    environment:
+      name: ${{ inputs.after_timer && 'refresh-timer' || '' }}
+      deployment: false
     steps:
+      # The newest commit, not the one from the moment this refresh was booked
       - uses: actions/checkout@v5
+        with:
+          ref: main
 
-      # A generator that fails keeps yesterday's image instead of breaking the page
+      # A generator that fails keeps the last image instead of breaking the page
       - name: Start from the images published last time
         run: |
           mkdir -p dist
           if git fetch --depth=1 origin output 2>/dev/null; then
             git archive FETCH_HEAD | tar -x -C dist
+            echo "PUBLISHED_TREE=$(git rev-parse 'FETCH_HEAD^{tree}')" >> "$GITHUB_ENV"
           fi
 
+      - name: Redraw the games too when a person started this
+        if: github.triggering_actor == github.repository_owner
+        run: rm -f dist/games.calendar
+
       - name: Skill graph, contribution graph and project cards
+        id: build
         continue-on-error: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: python3 profile/build.py --user "${{ github.repository_owner }}" --out dist --readme README.md
 
       - name: Pac-Man
+        id: pacman
+        if: steps.build.outputs.games != 'keep'
         continue-on-error: true
         uses: AMiR-Mofateh/pacman-contribution-graph@smart-pacman
         with:
           github_user_name: ${{ github.repository_owner }}
 
       - name: Snake
+        id: snake
+        if: steps.build.outputs.games != 'keep'
         continue-on-error: true
-        uses: Platane/snk@v3
+        uses: Platane/snk/svg-only@v3
         with:
           github_user_name: ${{ github.repository_owner }}
           outputs: |
             dist/snake.svg?palette=github-light
             dist/snake-dark.svg?palette=github-dark
+
+      - name: Remember the calendar the games were drawn from
+        if: steps.pacman.outcome == 'success' && steps.snake.outcome == 'success'
+        env:
+          CALENDAR: ${{ steps.build.outputs.calendar }}
+        run: echo "$CALENDAR" > dist/games.calendar
 
       - name: Publish the images to the output branch
         env:
@@ -67,9 +100,13 @@ jobs:
           cd dist
           git init -q -b output
           git add -A
+          if [ "$(git write-tree)" = "${PUBLISHED_TREE:-}" ]; then
+            echo "Nothing new since the last refresh."
+            exit 0
+          fi
           git -c user.name="github-actions[bot]" \
               -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
-              commit -q -m "Profile images · $(date -u +%F)"
+              commit -q -m "Profile images · $(date -u '+%F %H:%M') UTC"
           git push -q --force "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" output
 
       - name: Keep the pinned-project links in sync
@@ -80,5 +117,12 @@ jobs:
             git -c user.name="github-actions[bot]" \
                 -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
                 commit -q -m "Sync pinned projects" -- README.md
-            git push -q "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main
+            git push -q "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:main ||
+              echo "::warning::main moved on in the meantime; the next refresh syncs the links."
           fi
+
+      - name: Book the next refresh
+        if: ${{ !cancelled() && steps.build.outputs.idle != 'yes' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: bash profile/next-refresh.sh

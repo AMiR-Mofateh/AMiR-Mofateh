@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Rebuild the live images of the GitHub profile README.
 
-Daily run (see .github/workflows/profile.yml):
+Run by .github/workflows/profile.yml, many times a day:
 
     python profile/build.py --user AMiR-Mofateh --out dist --readme README.md
 
@@ -9,7 +9,9 @@ writes into --out
     skill-graph-{dark,light}.svg   the skill graph described in profile/skills.toml
     activity-{dark,light}.svg      contribution line graph for the last 12 months
     pin-<n>-{dark,light}.svg       one card per pinned repository (profile/projects.toml)
+    state.json                     what the cards showed last time, to notice what is new
 and refreshes the PINNED block of README.md so every card links to its repository.
+The same data always gives the same files, so a refresh without news publishes nothing.
 
     python profile/build.py --header assets
 
@@ -23,16 +25,18 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import hashlib
+import http.client
 import json
 import math
 import os
 import random
 import re
 import sys
+import time
 import tomllib
 import traceback
 import urllib.request
-from html import escape
+from html import escape, unescape
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -42,6 +46,8 @@ MONO = "'JetBrains Mono', 'Cascadia Code', 'Fira Code', Consolas, 'DejaVu Sans M
 
 PIN_START = "<!-- PINNED:START -->"
 PIN_END = "<!-- PINNED:END -->"
+
+IDLE_DAYS = 60  # without a contribution for this long, the page stops booking its own refreshes
 
 THEMES = {
     "dark": {
@@ -147,7 +153,7 @@ BASE_CSS = """
 
 # ──────────────────────────────────────────────────────────────── data ──
 
-def http(url, token=None, payload=None, accept="application/vnd.github+json"):
+def http(url, token=None, payload=None, accept="application/vnd.github+json", attempts=3):
     headers = {"User-Agent": "profile-readme-builder", "Accept": accept}
     if token:
         headers["Authorization"] = f"Bearer {token}"
@@ -156,8 +162,16 @@ def http(url, token=None, payload=None, accept="application/vnd.github+json"):
         data = json.dumps(payload).encode("utf-8")
         headers["Content-Type"] = "application/json"
     request = urllib.request.Request(url, data=data, headers=headers)
-    with urllib.request.urlopen(request, timeout=40) as response:
-        return response.read().decode("utf-8")
+    for attempt in range(1, attempts + 1):
+        try:
+            with urllib.request.urlopen(request, timeout=40) as response:
+                return response.read().decode("utf-8")
+        except (OSError, http.client.HTTPException) as error:
+            status = getattr(error, "code", None)
+            permanent = status is not None and status < 500 and status != 429
+            if permanent or attempt == attempts:
+                raise
+            time.sleep(3 * attempt)
 
 
 def rest(path, token):
@@ -287,6 +301,25 @@ def fetch_language_bytes(login, token, extra_repos):
         for language, size in languages.items():
             totals[language] = totals.get(language, 0) + size
     return totals, len(names)
+
+
+def fetch_readme(full_name, token):
+    """README of a repository: "" when it has none, None when it cannot be read right now."""
+    try:
+        return http(f"{API}/repos/{full_name}/readme", token, accept="application/vnd.github.raw+json")
+    except Exception as error:
+        if getattr(error, "code", None) == 404:
+            return ""
+        print(f"README of {full_name} unavailable: {error}", file=sys.stderr)
+        return None
+
+
+def report(name, value):
+    """Hand a value to the later steps of the workflow."""
+    print(f"{name}: {value}")
+    if os.environ.get("GITHUB_OUTPUT"):
+        with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as outputs:
+            outputs.write(f"{name}={value}\n")
 
 
 # ──────────────────────────────────────────────────────────── helpers ──
@@ -712,10 +745,11 @@ def weekly_totals(days):
 
 
 def streaks(days, today):
-    counts = dict(days)
-    cursor = today if counts.get(today, 0) > 0 else today - dt.timedelta(days=1)
+    active = {day for day, count in days if count > 0}
+    # commits count on the date of their own time zone, so the last one can be ahead of UTC
+    cursor = max(active, default=today)
     current = 0
-    while counts.get(cursor, 0) > 0:
+    while cursor in active and (current or (today - cursor).days <= 1):
         current += 1
         cursor -= dt.timedelta(days=1)
     longest = run = 0
@@ -885,6 +919,82 @@ def render_activity(days, theme_name, today):
 # ───────────────────────────────────────────────────────── pinned cards ──
 
 CARD_W, CARD_H = 420, 160
+DESC_SIZE, DESC_LINES = 13, 3
+
+
+def readme_intro(markdown):
+    """The opening paragraph of a README as plain text: what the project says about itself."""
+    text = re.sub(r"<!--.*?-->", " ", markdown, flags=re.S)
+    text = re.sub(r"```.*?(?:```|\Z)", "\n\n", text, flags=re.S)
+    text = re.sub(r"<(h[1-6])\b.*?</\1>", "\n\n", text, flags=re.S | re.I)
+    text = re.sub(r"^ {0,3}#{1,6}\s.*$", "\n", text, flags=re.M)
+    text = re.sub(r"!\[[^\]]*\](?:\([^)]*\)|\[[^\]]*\])|<img\b[^>]*>", " ", text, flags=re.I)  # pictures, badges
+    text = re.sub(r"<br\s*/?>", "\n", text, flags=re.I)
+    text = re.sub(
+        r"</?(?:p|div|center|table|tr|t[dh]|[uo]l|li|blockquote|details|summary)\b[^>]*>", "\n\n", text, flags=re.I
+    )
+    link = r"\[([^\]]*)\](?:\([^)]*\)|\[[^\]]*\])"
+    for block in re.split(r"\n[ \t]*\n", text):
+        lines = [line.strip() for line in block.splitlines() if line.strip()]
+        if not lines or re.match(r"[|>]|[-+*]\s|\d+[.)]\s|[-=*_]{3,}$|\[[^\]]+\]:", lines[0]):
+            continue  # tables, quotes, lists, rules and link definitions
+        if len(lines) > 1 and re.fullmatch(r"\*\*[^*]+\*\*|__[^_]+__|<(b|strong)>[^<]+</\1>", lines[0], re.I):
+            lines = lines[1:]  # a slogan above the description
+        paragraph = " ".join(lines)
+        linked = len("".join(re.findall(link, paragraph)))
+        paragraph = re.sub(link, r"\1", paragraph)
+        paragraph = re.sub(r"</?[a-zA-Z][^>]*>|\*\*|__|~~|[*`]|(?<!\w)_|_(?!\w)", "", paragraph)
+        paragraph = clean(unescape(paragraph))
+        letters = [char for char in paragraph if char.isalpha()]
+        latin = sum(char.isascii() for char in letters)
+        if len(paragraph) >= 50 and linked < len(paragraph) / 2 and latin > 0.8 * len(letters):
+            return paragraph
+    return ""
+
+
+def condense(text, size, max_width, max_lines):
+    """The longest opening of a text that fits and still ends cleanly."""
+    def fits(candidate):
+        return " ".join(wrap(candidate, size, max_width, max_lines)) == candidate
+
+    if fits(text):
+        return text
+    room = len(" ".join(wrap(text, size, max_width, max_lines)))
+    for boundary, ending, share in (
+        (r"(?<=[.!?])\s+(?=[A-Z0-9])", "", 0.45),  # whole sentences
+        (r"\s+[—–-]\s+|;\s+", ".", 0.55),
+        (r",\s+", "…", 0.7),
+    ):
+        openings = [text[:match.start()] + ending for match in re.finditer(boundary, text)]
+        openings = [opening for opening in openings if len(opening) >= share * room and fits(opening)]
+        if openings:
+            return openings[-1]
+    return text  # wrap() shortens it with an ellipsis
+
+
+def card_text(known, custom, about, intro):
+    """The text a card shows now, and what to remember of it for the next refresh.
+
+    The hand-written description of projects.toml is shown until the project moves on: when the
+    opening paragraph of its README or its GitHub description changes, the card shows that instead.
+    A new description in projects.toml takes over again. An `intro` of None means "not readable now".
+    """
+    texts = {"custom": custom, "about": about, "readme": known.get("readme", "") if intro is None else intro}
+    source = known.get("source", "custom")
+    if custom != known.get("custom", ""):
+        source = "custom"
+    else:
+        for name in ("readme", "about"):
+            if name in known and texts[name] != known[name]:
+                source = name
+    memory = {"source": source, **texts}
+    if intro is None and "readme" not in known:
+        del memory["readme"]
+    if source != "custom" and texts[source]:
+        text = texts[source]
+    else:
+        text = custom or about or texts["readme"]
+    return text if text == custom else condense(text, DESC_SIZE, CARD_W - 40, DESC_LINES), memory
 
 
 def render_card(repo, extra, domains, theme_name, index, today):
@@ -895,7 +1005,7 @@ def render_card(repo, extra, domains, theme_name, index, today):
     accents = [colors[tag["color"]] for tag in tags] or [theme["link"]]
     title = fit(extra.get("title") or name, 15, 255, bold=True)
     description = clean(extra.get("description") or repo["description"]) or "No description yet."
-    lines = wrap(description, 13, CARD_W - 40, 3)
+    lines = wrap(description, DESC_SIZE, CARD_W - 40, DESC_LINES)
     language = extra.get("language") or repo["language"] or ""
     language_color = repo.get("language_color") or LANGUAGE_COLORS.get(language) or theme["muted"]
     age = relative_age(repo.get("pushed_at"), today)
@@ -1116,6 +1226,13 @@ def write(path, content):
     print(f"wrote {path}")
 
 
+def read_state(path):
+    try:
+        return json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}  # first run
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--user", help="GitHub login")
@@ -1159,16 +1276,37 @@ def main():
             raise RuntimeError("no contribution data")
         for theme_name in THEMES:
             write(out_dir / f"activity-{theme_name}.svg", render_activity(days, theme_name, today))
+        # Pac-Man and the snake play on the same calendar: they are redrawn when it changes
+        calendar = hashlib.sha256(json.dumps(days, default=str).encode("utf-8")).hexdigest()[:16]
+        games_file = out_dir / "games.calendar"
+        drawn_from = games_file.read_text(encoding="utf-8").strip() if games_file.exists() else ""
+        report("calendar", calendar)
+        report("games", "keep" if calendar == drawn_from else "redraw")
+        idle = all(count == 0 or (today - day).days > IDLE_DAYS for day, count in days)
+        report("idle", "yes" if idle else "no")
     except Exception:
         traceback.print_exc()
         failures += 1
 
     try:
+        state = read_state(out_dir / "state.json")
+        cards = state.setdefault("cards", {})
         for index, repo in enumerate(pinned, start=1):
-            extra_info = projects.get(repo["full_name"], {})
+            name = repo["full_name"]
+            extra_info = dict(projects.get(name, {}))
+            readme = fetch_readme(name, token)
+            extra_info["description"], cards[name] = card_text(
+                cards.get(name, {}),
+                clean(extra_info.get("description")),
+                clean(repo["description"]),
+                None if readme is None else readme_intro(readme),
+            )
+            print(f"card {index}: {name}, text from {cards[name]['source']}")
             for theme_name in THEMES:
                 card = render_card(repo, extra_info, domains, theme_name, index - 1, today)
                 write(out_dir / f"pin-{index}-{theme_name}.svg", card)
+        if pinned:
+            write(out_dir / "state.json", json.dumps(state, indent=2, ensure_ascii=False, sort_keys=True) + "\n")
         if args.readme and pinned:
             update_readme(Path(args.readme), pinned_block(args.user, pinned))
     except Exception:
