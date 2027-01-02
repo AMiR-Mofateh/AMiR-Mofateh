@@ -1,0 +1,34 @@
+{
+  "cards": {
+    "AMiR-Mofateh/Morrow": {
+      "about": "Morrow — a calm, fast, offline-first productivity app for Windows: tasks, focus sessions, habits, goals and insights. Plan today. Shape tomorrow.",
+      "custom": "A calm, offline-first Windows app in PySide6 and SQLite: tasks with natural-language quick add, focus sessions, habits, goals and insights.",
+      "readme": "A calm, fast, offline-first productivity app for Windows — tasks, focus sessions, habits, goals and honest insights in one place.",
+      "source": "custom"
+    },
+    "AMiR-Mofateh/PlotaGame": {
+      "about": "Plota - a game hub in C++20 / Qt 6: Chess, Spades, Minesweeper, Connect Four, Othello, Checkers, Gomoku, Dots & Boxes, Mancala and Tic-Tac-Toe with AI opponents, LAN multiplayer, accounts and Elo. Started as an Advanced Programming course project.",
+      "custom": "Twelve board and card games in C++20 / Qt 6 with AI opponents on five levels, a coach that explains mistakes, online multiplayer, accounts and Elo ratings.",
+      "readme": "Twelve polished games — nine board games, UNO for up to eight players, the card game Spades and a Minesweeper with a campaign of 60 stages — computer opponents on five levels, a coach that explains your mistakes, local two-player matches and real-time multiplayer over the network, built with modern C++20 and Qt 6.",
+      "source": "custom"
+    },
+    "AMiR-Mofateh/Tunneling-VPN-PROXY-Core-Implementation": {
+      "about": "Python Secure VPN & Proxy Tunnel A from-scratch, userspace VPN & SOCKS5 proxy — built directly on raw TCP sockets and Linux TUN, with zero third-party VPN libraries.",
+      "custom": "From-scratch userspace VPN and SOCKS5 proxy on raw TCP sockets and Linux TUN, with a DH-2048 + HKDF handshake and BLAKE2b-authenticated records.",
+      "readme": "A from-scratch userspace VPN and multiplexed SOCKS5 proxy in pure Python — raw TCP sockets, a Linux TUN device, a hand-built authenticated-encryption record layer and a live, animated control panel. No OpenVPN, no WireGuard, no VPN libraries.",
+      "source": "custom"
+    },
+    "AMiR-Mofateh/my-LocalAgent-omid": {
+      "about": "Omid — Offline Mind, Infinite Dreams. A private AI agent that runs 100% on your laptop: chat with your PDFs, translate PDFs to Persian keeping images & layout, offline voice input, web search, Python runner, planner & flashcards. Ollama + Qwen 3.5, tuned for 8 GB GPUs.",
+      "custom": "A private, tool-using AI agent that runs 100% on a laptop: RAG over your PDFs, Persian PDF translation, offline voice input, web search and a Python runner.",
+      "readme": "Omid (Persian for hope) is a private, tool-using AI agent that runs 100% on your own laptop. It chats with your course slides, translates whole PDFs into Persian while keeping every image, listens to your voice, searches the web, runs Python, plans your exams and coaches your English — no cloud, no API keys, nothing leaves your machine.",
+      "source": "custom"
+    },
+    "mostafa06saeedi/HIS_Database": {
+      "about": "",
+      "custom": "Relational hospital information system on SQL Server: a 37-table schema, T-SQL triggers and stored procedures, and a live Flask web console.",
+      "readme": "A fully relational, fully operational Hospital Information System — schema, business logic, security, and a live web console with a patient portal.",
+      "source": "custom"
+    }
+  }
+}
